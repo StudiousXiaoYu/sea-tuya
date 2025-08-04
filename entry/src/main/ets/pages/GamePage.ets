@@ -3,7 +3,7 @@ import { PaintPanel } from '../components/PaintPanel';
 import media from '@ohos.multimedia.media';
 import audio from '@ohos.multimedia.audio';
 
-@Entry
+@Entry({ routeName: 'GamePage' })
 @Component
 struct GamePage {
   @State isPanelVisible: boolean = false;

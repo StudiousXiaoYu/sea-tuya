@@ -97,9 +97,9 @@ export interface FishTemplate {
  */
 export const FISH_TEMPLATES: FishTemplate[] = [
   {
-    id: 'fish1',
-    name: '热带鱼',
-    outlineImage: $r('app.media.startIcon') // 临时使用现有图标
+    id: 'shark1',
+    name: '鲨鱼',
+    outlineImage: $r('app.media.shark') // 使用鲨鱼图片
   },
   {
     id: 'fish2',
