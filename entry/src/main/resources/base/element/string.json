@@ -1,0 +1,40 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "海洋涂鸦应用"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "一款面向少儿的海洋涂鸦游戏"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "海洋涂鸦"
+    },
+    {
+      "name": "app_name",
+      "value": "海洋涂鸦"
+    },
+    {
+      "name": "paint_panel_title",
+      "value": "海洋涂鸦"
+    },
+    {
+      "name": "select_fish",
+      "value": "选择鱼类"
+    },
+    {
+      "name": "select_color",
+      "value": "选择颜色"
+    },
+    {
+      "name": "undo",
+      "value": "撤销"
+    },
+    {
+      "name": "send",
+      "value": "发送"
+    }
+  ]
+}
