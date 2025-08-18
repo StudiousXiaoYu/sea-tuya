@@ -153,6 +153,8 @@ struct GamePage {
 
   // 创建新鱼的方法 - 直接在屏幕内出现
   createNewFish(coloredFishImage?: Resource, drawingPoints?: DrawPoint[], fishTemplateId?: string): void {
+    console.info('开始创建新鱼，涂鸦数据:', drawingPoints?.length || 0);
+    
     // 如果鱼的数量已达到最大值，让最早的鱼消失
     if (this.fishList.length >= this.maxFishCount) {
       this.removeOldestFish();
@@ -166,7 +168,7 @@ struct GamePage {
     const fishId = (this.fishIdCounter++).toString();
     const newFish = new Fish(
       fishId,
-      coloredFishImage ? coloredFishImage.toString() : 'default_fish',
+      drawingPoints && drawingPoints.length > 0 ? 'colored_fish' : 'default_fish', // 有涂鸦数据时使用colored_fish标识
       positionX, // 直接在屏幕内
       positionY,
       'left', // 临时值，会被构造函数中的速度逻辑覆盖
@@ -181,7 +183,11 @@ struct GamePage {
     this.fishList = [...this.fishList, newFish];
     
     // 显示提示信息
-    console.info(`新鱼 ${fishId} 出现在海洋中！位置: (${positionX}, ${positionY})`);
+    if (drawingPoints && drawingPoints.length > 0) {
+      console.info(`涂鸦鱼 ${fishId} 出现在海洋中！位置: (${positionX}, ${positionY})，鱼列表长度: ${this.fishList.length}`);
+    } else {
+      console.info(`新鱼 ${fishId} 出现在海洋中！位置: (${positionX}, ${positionY})，鱼列表长度: ${this.fishList.length}`);
+    }
   }
 
   // 移除最早的鱼 - 使用淡出效果
@@ -217,30 +223,48 @@ struct GamePage {
   @Builder
   FishComponent(fish: Fish) {
     Stack() {
-      // 鱼儿基础图片
-      Image($r('app.media.startIcon'))
-        .width(80)
-        .height(48)
-        .objectFit(ImageFit.Contain)
-        .rotate({ angle: fish.direction === 'left' ? 0 : 180 })
-        .opacity(fish.state === FishState.EXITING ? 0.3 : 1.0)
-        .animation({
-          duration: 1000,
-          curve: Curve.EaseInOut,
-          iterations: 1,
-          playMode: PlayMode.Normal
-        })
-      
-      // 如果有涂鸦数据，显示彩色圆点表示涂鸦效果
+      // 如果有涂鸦数据，只显示涂鸦效果，不显示基础图片
       if (fish.drawingPoints && fish.drawingPoints.length > 0) {
+        // 绘制连续的涂鸦线条 - 使用多个连接的线段
+        ForEach(fish.drawingPoints.slice(0, fish.drawingPoints.length - 1), (point: DrawPoint, index: number) => {
+          Line()
+            .width(3)
+            .backgroundColor(point.color)
+            .startPoint([
+              (point.x / 300) * 80,
+              (point.y / 180) * 48
+            ])
+            .endPoint([
+              (fish.drawingPoints[index + 1].x / 300) * 80,
+              (fish.drawingPoints[index + 1].y / 180) * 48
+            ])
+        }, (point: DrawPoint, index: number) => `${fish.id}_line_${index}`)
+        
+        // 在关键点位置添加小圆点，增强视觉效果
         ForEach(fish.drawingPoints.slice(0, 10), (point: DrawPoint, index: number) => {
           Circle({ width: 3, height: 3 })
             .fill(point.color)
+            .stroke('#FFFFFF')
+            .strokeWidth(1)
             .position({ 
-              x: (point.x / 300) * 80 - 1.5, // 按比例缩放到鱼儿尺寸
+              x: (point.x / 300) * 80 - 1.5,
               y: (point.y / 180) * 48 - 1.5
             })
         }, (point: DrawPoint, index: number) => `${fish.id}_point_${index}`)
+      } else {
+        // 没有涂鸦数据时才显示基础图片
+        Image($r('app.media.startIcon'))
+          .width(80)
+          .height(48)
+          .objectFit(ImageFit.Contain)
+          .rotate({ angle: fish.direction === 'left' ? 0 : 180 })
+          .opacity(fish.state === FishState.EXITING ? 0.3 : 1.0)
+          .animation({
+            duration: 1000,
+            curve: Curve.EaseInOut,
+            iterations: 1,
+            playMode: PlayMode.Normal
+          })
       }
     }
   }
@@ -265,16 +289,6 @@ struct GamePage {
         Stack() {
           // 自定义鱼儿组件，支持显示涂鸦
           this.FishComponent(fish)
-          
-          // 调试信息
-          Text(`鱼${fish.id}`)
-            .fontSize(10)
-            .fontColor('#FF0000')
-            .backgroundColor('#FFFFFF')
-            .padding(2)
-            .borderRadius(4)
-            .position({ x: 0, y: -25 })
-            .opacity(0.7)
         }
         .position({ x: fish.positionX, y: fish.positionY })
         // 添加游动效果 - 使用translate实现小幅摆动
@@ -286,7 +300,7 @@ struct GamePage {
         })
       }, (fish: Fish, index: number) => `${fish.id}_${index}`)
 
-      // 右上角画画按钮
+      // 涂鸦功能按钮 - 右上角
       Button({ type: ButtonType.Circle }) {
         Image($r('app.media.startIcon'))
           .width(24)
@@ -308,41 +322,34 @@ struct GamePage {
         playMode: PlayMode.Alternate
       })
 
-      // 测试按钮
-      Button('添加鱼儿')
-        .position({ x: '70%', y: '20%' })
+      // 临时测试按钮 - 测试涂鸦鱼创建
+      Button('测试涂鸦鱼')
+        .fontSize(12)
+        .height(32)
+        .width(80)
+        .position({ x: '80%', y: '20%' })
         .backgroundColor('#FF6B6B')
-        .fontSize(14)
-        .onClick(() => {
-          this.createNewFish();
-        })
-        // 点击动画效果
-        .scale({ x: 1.0, y: 1.0 })
-        .animation({
-          duration: 200,
-          curve: Curve.Sharp
-        })
-
-      // 鱼数量显示 - 添加渐变动画
-      Text(`海洋中的鱼: ${this.fishList.length}/${this.maxFishCount}`)
-        .fontSize(16)
         .fontColor('#FFFFFF')
-        .backgroundColor('rgba(0, 0, 0, 0.7)')
-        .padding(8)
-        .borderRadius(8)
-        .position({ x: '5%', y: '5%' })
-        .opacity(0.9)
-        .animation({
-          duration: 500,
-          curve: Curve.EaseInOut
+        .onClick(() => {
+          // 创建测试涂鸦数据
+          const testDrawingPoints: DrawPoint[] = [
+            { x: 50, y: 50, color: '#FF0000' },
+            { x: 100, y: 50, color: '#FF0000' },
+            { x: 150, y: 50, color: '#FF0000' },
+            { x: 200, y: 50, color: '#FF0000' }
+          ];
+          this.createNewFish(undefined, testDrawingPoints, 'test_fish');
         })
 
       // 画画面板 - 添加滑入动画
       if (this.isPanelVisible) {
         PaintPanel({
-          onFinish: (coloredFishImage: Resource, drawingData?: DrawPoint[]) => {
-            // 传递鱼类模板ID（这里简化处理，使用固定ID）
-            this.createNewFish(coloredFishImage, drawingData, 'user_painted_fish');
+          onFinish: (coloredFishImage: Resource | undefined, drawingData?: DrawPoint[]) => {
+            console.info(`GamePage接收到涂鸦数据，点数: ${drawingData?.length || 0}`);
+            console.info('接收到的涂鸦数据详情:', JSON.stringify(drawingData));
+            
+            // 只使用涂鸦数据创建新鱼，不依赖图片参数
+            this.createNewFish(undefined, drawingData, 'user_painted_fish');
             this.isPanelVisible = false;
           },
           onClose: () => {
